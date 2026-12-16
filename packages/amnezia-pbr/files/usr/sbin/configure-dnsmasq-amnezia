@@ -4,6 +4,13 @@
 set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$SCRIPT_DIR/lib/amnezia-dns-lib.sh" ]; then
+  # shellcheck disable=SC1091
+  . "$SCRIPT_DIR/lib/amnezia-dns-lib.sh"
+else
+  # shellcheck disable=SC1090,SC1091
+  . "${AMNEZIA_LIB:-/usr/lib/amnezia}/amnezia-dns-lib.sh"
+fi
 STICKY_LIST="${STICKY_LIST:-$SCRIPT_DIR/seed-sticky-domains.list}"
 
 if command -v opkg >/dev/null 2>&1; then
@@ -17,7 +24,9 @@ fi
 uci -q delete dhcp.amnezia_ru_tld 2>/dev/null || true
 uci set dhcp.amnezia_ru_tld='ipset'
 uci add_list dhcp.amnezia_ru_tld.name='amnezia_ru_tld4'
-uci add_list dhcp.amnezia_ru_tld.domain='.ru'
+for _tld in $(dns_ru_tlds); do
+  uci add_list dhcp.amnezia_ru_tld.domain=".$_tld"
+done
 uci set dhcp.amnezia_ru_tld.table='fw4'
 uci set dhcp.amnezia_ru_tld.table_family='inet'
 

@@ -44,7 +44,7 @@ What you get on the router:
     strip above the accordion.
 - **Two routing modes** switchable at runtime (UCI `config.routing_mode`):
   - `tunnel-default` (default): all foreign traffic routes through the
-    tunnel; `.ru` TLDs and RU CIDRs go direct.
+    tunnel; `.ru`/`.su`/`.рф` TLDs and RU CIDRs go direct.
   - `direct-default` (allowlist mode): WAN direct is the default;
     only addresses in the force-tunnel list (and sticky addresses) use
     the tunnel. Useful when most traffic is fine on direct + zapret and
@@ -56,7 +56,8 @@ What you get on the router:
   dispatched to two iproute2 tables (`vpn_sticky` 100, `vpn_pool` 101).
   In `direct-default` mode a separate fragment
   (`30-amnezia-classify-direct.nft`) is activated instead.
-- `.ru` TLDs and ipdeny RU IPv4 CIDRs are left unmarked → routed direct
+- `.ru`, `.su` and `.рф` (`xn--p1ai`) names (filled into `amnezia_ru_tld4` by dnsmasq,
+  entries expire after 12h and are re-added on the next DNS answer) and ipdeny RU IPv4 CIDRs are left unmarked → routed direct
   via WAN (banks, госуслуги, mail.ru etc. don't tunnel). Only relevant
   in `tunnel-default` mode.
 - **Allowlist (force-tunnel list)** for `direct-default` mode:

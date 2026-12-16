@@ -15,3 +15,10 @@ F="$HARNESS_DIR/../openwrt/nftables.d/30-amnezia-classify.nft"
   grep -q "meta mark set 0x0a0000" "$F"
   grep -Eq "@amnezia_ru(4|_tld4).*(return|accept)" "$F"
 }
+@test "amnezia_ru_tld4 expires (timeout 12h) and is not an interval set, in both templates" {
+  for f in "$F" "${F%.nft}-direct.nft"; do
+    l=$(grep "^set amnezia_ru_tld4" "$f")
+    echo "$l" | grep -q "timeout 12h"
+    ! echo "$l" | grep -q "interval"
+  done
+}

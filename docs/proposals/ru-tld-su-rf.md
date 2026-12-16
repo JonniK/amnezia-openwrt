@@ -1,7 +1,12 @@
 # Proposal: RU-TLD direct routing for `.su` and `.рф`, with expiring set entries
 
-Status: proposal (2026-12-14). Source: the MiFi stick router (`JonniK/mifi`, `docs/split-tunnel.md`), where the same idea runs in
+Status: implemented (2026-12-16). Source: the MiFi stick router (`JonniK/mifi`, `docs/split-tunnel.md`), where the same idea runs in
 production and was just reworked.
+
+Implemented as proposed, with the shared list `dns_ru_tlds` and a plain timeout set. Live-router findings (nft 1.1.1, kernel 6.6.144):
+
+- `flags interval; auto-merge` combined with `timeout` loads, but adjacent IPs merge into one range with a single shared expiry, so the set uses `type ipv4_addr; flags timeout; timeout 12h;` instead.
+- Re-adding an existing element does not refresh its timer: it expires after 12h and returns on the next upstream DNS answer.
 
 ## Current router behaviour (origin/main 947a6a2)
 
