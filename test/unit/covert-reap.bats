@@ -19,7 +19,7 @@ setup() {
 teardown() {
   # Belt-and-braces: make sure no leaked sleep from a failed assertion lingers.
   # shellcheck disable=SC2009
-  for p in $(jobs -p 2>/dev/null); do kill -KILL "$p" 2>/dev/null; done
+  for p in $(jobs -p 2>/dev/null); do kill -KILL "$p" 2>/dev/null || true; done
 }
 
 # Write a fake /proc/<pid>/status with a real-uid column of $2 (as real

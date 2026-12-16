@@ -108,6 +108,9 @@ parse_awg_conf() {
   AWG_I1=""; AWG_I2=""; AWG_I3=""; AWG_I4=""; AWG_I5=""
   AWG_PublicKey=""; AWG_PresharedKey=""; AWG_Endpoint_host=""; AWG_Endpoint_port=""
   AWG_PersistentKeepalive=""
+  AWG_HeaderProtectionKey=""; AWG_ContentPaddingAddition=""; AWG_RekeyAfterTime=""
+  AWG_RekeyTimeout=""; AWG_RejectAfterTime=""; AWG_KeepaliveTimeout=""
+  AWG_MaxHandshakeAttempts=""; AWG_RandomTrailers=""; AWG_DisableCookies=""
   _sec=""
   while IFS= read -r _line; do
     _line=$(printf '%s' "$_line" | tr -d '\r')
@@ -126,9 +129,27 @@ parse_awg_conf() {
     case "$_k" in
       PrivateKey|PublicKey|PresharedKey|Address|Endpoint|\
 PersistentKeepalive|Jc|Jmin|Jmax|S1|S2|S3|S4|\
-H1|H2|H3|H4|I1|I2|I3|I4|I5) ;;
+H1|H2|H3|H4|I1|I2|I3|I4|I5|\
+HeaderProtectionKey|ContentPaddingAddition|RekeyAfterTime|RekeyTimeout|\
+RejectAfterTime|KeepaliveTimeout|MaxHandshakeAttempts|RandomTrailers|DisableCookies) ;;
       *) continue ;;
     esac
+    # AWG 3.1 keys: value must match its pattern before it reaches eval/uci.
+    _re=""
+    case "$_k" in
+      HeaderProtectionKey) _re='^[A-Za-z0-9+/]{43}=$' ;;
+      ContentPaddingAddition) _re='^[0-9]+(-[0-9]+)?$' ;;
+      RekeyAfterTime|RekeyTimeout|RejectAfterTime|KeepaliveTimeout|MaxHandshakeAttempts)
+        _re='^([0-9]+(-[0-9]+)?|off)$' ;;
+      RandomTrailers|DisableCookies)
+        _re='^[01]$'
+        case $(printf '%s' "$_v" | tr '[:upper:]' '[:lower:]') in
+          on|true|yes|1) _v=1 ;; off|false|no|0) _v=0 ;; *) _v=bad ;;
+        esac ;;
+    esac
+    if [ -n "$_re" ] && ! printf '%s' "$_v" | grep -Eq "$_re"; then
+      amz_log "conf: skipping invalid $_k"; continue
+    fi
     if [ "$_k" = Endpoint ]; then
       # shellcheck disable=SC2034  # Set for caller inspection after parse_awg_conf.
       AWG_Endpoint_host=${_v%:*}; AWG_Endpoint_port=${_v##*:}
