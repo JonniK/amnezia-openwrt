@@ -73,7 +73,11 @@ dns_render_doh() {
   _uci_drop_all https-dns-proxy https-dns-proxy
   _d=$(uci add https-dns-proxy https-dns-proxy)
   uci set "https-dns-proxy.$_d.resolver_url=https://$DNS_DOH_HOST/dns-query"
-  uci set "https-dns-proxy.$_d.bootstrap_dns=$DNS_DOH_BOOTSTRAP"
+  # https-dns-proxy aborts when c-ares opens more sockets than -b has entries:
+  # one entry dies on a slow reply, two die while DNS is unreachable (boot before
+  # WAN), and procd then gives up respawning. Both resolvers twice = 4 slots.
+  _boot="$DNS_DOH_BOOTSTRAP,$DNS_DOT_IP"
+  uci set "https-dns-proxy.$_d.bootstrap_dns=$_boot,$_boot"
   uci set "https-dns-proxy.$_d.listen_addr=127.0.0.1"
   uci set "https-dns-proxy.$_d.listen_port=$DOH_PORT"
   uci commit https-dns-proxy

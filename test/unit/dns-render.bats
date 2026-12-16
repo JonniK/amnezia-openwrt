@@ -74,7 +74,8 @@ LIB="$HARNESS_DIR/../openwrt/lib/amnezia-dns-lib.sh"
   run sh -c ". '$LIB'; dns_profile adguard; dns_render_doh"
   [ "$status" -eq 0 ]
   grep -q "resolver_url=https://dns.adguard-dns.com/dns-query" "$STUB_LOG"
-  grep -q "bootstrap_dns=94.140.15.15" "$STUB_LOG"
+  # Four entries: fewer lets https-dns-proxy abort on slow/unreachable bootstrap DNS.
+  grep -q "bootstrap_dns=94.140.15.15,94.140.14.14,94.140.15.15,94.140.14.14$" "$STUB_LOG"
   grep -q "listen_port=5454" "$STUB_LOG"
   grep -q "https-dns-proxy enable" "$STUB_LOG"
   grep -q "https-dns-proxy restart" "$STUB_LOG"
