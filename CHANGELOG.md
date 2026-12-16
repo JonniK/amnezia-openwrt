@@ -2,6 +2,11 @@
 
 ## [unreleased]
 
+### `.su` and `.рф` direct routing; expiring TLD set
+
+- `configure-dnsmasq-amnezia.sh` fills `amnezia_ru_tld4` for `.ru`, `.su` and `.xn--p1ai` from the one list `dns_ru_tlds` in `amnezia-dns-lib.sh` (also used for the RU DNS bypass).
+- `amnezia_ru_tld4` is now `flags timeout; timeout 12h` (no interval/auto-merge) so CDN IPs reassigned to foreign hosts stop going direct. A running router still holding the old set needs one swap before `fw4 reload` works with the new template: `set-routing-mode` does it (`routing_swap_tld_set`).
+
 ### Import device vitals logger (amnezia-blackbox) — repo↔router parity
 
 - `openwrt/amnezia-blackbox.sh` added: cron-driven vitals logger (1/min) writing uptime, CPU temp, load, free mem, active-tunnel transfer counters, and dnsleak fail-open state to `/etc/amnezia/blackbox.log` (size-capped at 3000 lines). Active tunnel is read from `/var/run/amnezia-failover.json` (`active_pool` field), falling back to `awg3` when the state file is absent.

@@ -44,7 +44,7 @@
     аккордеона.
 - **Два режима маршрутизации**, переключаемых в рантайме (UCI `config.routing_mode`):
   - `tunnel-default` (по умолчанию): весь внешний трафик идёт через туннель;
-    `.ru` TLD и RU CIDR идут напрямую через WAN.
+    `.ru`/`.su`/`.рф` TLD и RU CIDR идут напрямую через WAN.
   - `direct-default` (режим allowlist): WAN — путь по умолчанию; только
     адреса из force-tunnel списка (и sticky-адреса) идут через туннель.
     Полезен когда большинство трафика нормально работает напрямую + zapret,
@@ -55,7 +55,8 @@
   Трафик маркируется на prerouting и направляется в две iproute2-таблицы
   (`vpn_sticky` 100, `vpn_pool` 101). В режиме `direct-default` активируется
   отдельный фрагмент (`30-amnezia-classify-direct.nft`).
-- `.ru` TLD и ipdeny RU IPv4 CIDR остаются немаркированными → через WAN
+- `.ru`, `.su` и `.рф` (`xn--p1ai`) (dnsmasq кладёт адреса в `amnezia_ru_tld4`, записи живут 12 ч и
+  добавляются снова при следующем DNS-ответе) и ipdeny RU IPv4 CIDR остаются немаркированными → через WAN
   (банки, госуслуги, mail.ru не туннелируются). Актуально только в режиме
   `tunnel-default`.
 - **Allowlist (force-tunnel список)** для режима `direct-default`:

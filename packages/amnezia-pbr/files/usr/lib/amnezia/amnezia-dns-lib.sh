@@ -158,11 +158,14 @@ dns_dnsmasq_restore() {
 AMZ_DNSMASQ_CONFDIR="${AMZ_DNSMASQ_CONFDIR:-/etc/amnezia/dnsmasq.d}"
 AMNEZIA_RU_BYPASS_LIST="${AMNEZIA_RU_BYPASS_LIST:-/etc/amnezia/ru-dns-bypass.list}"
 
-# Print built-in TLDs (ru, su, xn--p1ai) then entries from AMNEZIA_RU_BYPASS_LIST
+# Built-in Russian TLDs, one per line: shared by DNS routing and the dnsmasq nftset stanza.
+dns_ru_tlds() { printf 'ru\nsu\nxn--p1ai\n'; }
+
+# Print built-in TLDs (dns_ru_tlds) then entries from AMNEZIA_RU_BYPASS_LIST
 # (comments/whitespace/leading-dots stripped). Deduped with sort -u when available.
 dns_ru_bypass_domains() {
   {
-    printf 'ru\nsu\nxn--p1ai\n'
+    dns_ru_tlds
     if [ -f "$AMNEZIA_RU_BYPASS_LIST" ]; then
       while IFS= read -r _rbd_line; do
         # Strip inline comments, surrounding whitespace, leading dot.
