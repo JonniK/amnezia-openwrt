@@ -603,7 +603,6 @@ openwrt/
   99-amnezia-dns.hotplug            Firewall hotplug: re-assert DoT ip rule after fw4 reload
   install-zapret.sh                 zapret package + wrappers + ncat-full
   install-luci-app-amnezia.sh       LuCI menu/acl/view + cron
-  configure-dnsmasq-ru-nftset.sh    .ru TLD -> nftset directive (legacy, superseded by configure-dnsmasq-amnezia.sh)
   awg-{toggle,status,ru-update}.sh  AWG wrappers
   zapret-{toggle,status,blockcheck,apply,probe,verify}.sh   zapret wrappers
   luci-app-amnezia/                 LuCI app (menu, acl, view/main.js, decode-vpn.mjs)
