@@ -2,6 +2,10 @@
 
 ## [unreleased]
 
+### Removed
+
+- Legacy `.ru`-only pbr nftset scripts `configure-dnsmasq-ru-nftset` and `remove-dnsmasq-ru-nftset` (superseded by `configure-dnsmasq-amnezia.sh` + `amnezia_ru_tld4`); the migration cleanup in `install-amnezia-pbr.sh` stays.
+
 ### `.su` and `.рф` direct routing; expiring TLD set
 
 - `configure-dnsmasq-amnezia.sh` fills `amnezia_ru_tld4` for `.ru`, `.su` and `.xn--p1ai` from the one list `dns_ru_tlds` in `amnezia-dns-lib.sh` (also used for the RU DNS bypass).
