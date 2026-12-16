@@ -585,5 +585,5 @@ GPLv2. См. LICENSE.
   архитектуры «direct по умолчанию + zapret + selective must-tunnel»,
   реализованной в виде режима `direct-default`.
 - [docs/ru-tld-bypass.ru.md](docs/ru-tld-bypass.ru.md) — как работает
-  обход `.ru` TLD через dnsmasq nftset.
+  обход `.ru`/`.su`/`.рф` через dnsmasq nftset.
 - [README.md](README.md) — English version.

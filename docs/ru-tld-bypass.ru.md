@@ -1,38 +1,30 @@
-# Обход туннеля для зоны `.ru` (DNS → nftables)
+# Обход туннеля для `.ru` / `.su` / `.рф` (dnsmasq → nftables)
 
-Скрипты развёртывания настраивают **два** механизма «российский трафик напрямую в WAN»:
+Имена в российских TLD идут напрямую через WAN, даже если их IP не входят в список RU CIDR (`amnezia_ru4`, его грузит `amnezia-ru-load`).
 
-1. **`ru.zone` (ipdeny)** — `ru-direct.sh` заполняет множество `pbr_wan_4_dst_ip_user` **IPv4-подсетями** РФ.
-2. **`*.ru` через dnsmasq** — по возможности ставится **`dnsmasq-full`**; в UCI `dhcp` добавляется секция **`config ipset`** (`pbr_ru_tld`: `domain=.ru`, `name=pbr_ru_tld4`, `table=fw4`, `table_family=inet`) — в OpenWrt 24+ старый `dhcp.@dnsmasq[0].nftset` **игнорируется** init-скриптом dnsmasq.  
-   В множество **`pbr_ru_tld4`** попадают **A-записи** имён с суффиксом `.ru`.  
-   В `99-lan-vpn.sh` для `ip daddr @pbr_ru_tld4` делается `return` (без метки VPN), как и для ipdeny-множества.
+## Как это работает
 
-Определение множества — в **`/etc/nftables.d/15-pbr-ru-tld4.nft`**, чтобы оно переживало обычные перезапуски **firewall4**.
+1. **Список TLD.** `dns_ru_tlds` в `openwrt/lib/amnezia-dns-lib.sh` — единый встроенный список: `ru`, `su`, `xn--p1ai` (`.рф`). Он же питает RU DNS bypass (`dns_ru_bypass_domains`) и stanza nftset ниже.
+2. **dnsmasq.** `openwrt/configure-dnsmasq-amnezia.sh` пишет в dhcp секцию `ipset` `dhcp.amnezia_ru_tld` (по одному `domain` на TLD, `name=amnezia_ru_tld4`, `table=fw4`, `table_family=inet`). Нужен `dnsmasq-full`; без него скрипт пишет заметку и выходит, остаётся только обход по CIDR.
+3. **nft-множество.** `amnezia_ru_tld4` определено в `30-amnezia-classify.nft` и `30-amnezia-classify-direct.nft` как `type ipv4_addr; flags timeout; timeout 12h`. dnsmasq добавляет A-записи подходящих имён; запись истекает через 12 ч и добавляется снова при следующем ответе upstream DNS (повторное добавление таймер не обновляет).
+4. **Классификатор.** В режиме `tunnel-default` `ip daddr @amnezia_ru_tld4 return` оставляет пакет без метки (WAN) — после `amnezia_direct4` и перед `amnezia_ru4`. В режиме `direct-default` множество не проверяется: непопавший трафик и так идёт напрямую.
 
-## Зачем это
+## Зачем
 
-- **CDN / anycast**: IP может быть вне `ru.zone`, а имя — `*.ru`; путь через dnsmasq всё равно отправит **разрешённые** адреса в обход туннеля.
-- **Первый запрос**: пока имя не резолвилось через dnsmasq роутера, в множестве нет IP — первое соединение может пойти в VPN, пока не отработает DNS.
+- **CDN / anycast**: IP узла может быть вне RU CIDR, хотя имя оканчивается на российский TLD; путь через dnsmasq направляет разрешённый IP в WAN.
+- **Истечение**: IP CDN переходят к зарубежным клиентам, поэтому записи устаревают, а не живут до перезагрузки.
 
-## Почему DNS иногда «тупит»
+## Ограничения
 
-Частые причины:
+- **Первое обращение**: пока имя не разрешено через dnsmasq роутера, в множестве нет IP, и первое соединение может пойти через туннель. Клиенты должны использовать роутер как DNS.
+- **Холодный кэш**: первый запрос имени должен завершиться, прежде чем в nft появится адрес.
+- **Только IPv4**: в множестве лежат IPv4-адреса; чистые AAAA-потоки не матчатся.
 
-1. **Холодный кэш** — первый запрос к `.ru` должен завершиться, прежде чем nft наполнится; дальше быстрее (при наличии `dnsmasq-full` выставляется **`cachesize=8192`**).
-2. **Апстрим** — если DNS уходит в туннель или на далёкие резолверы, проверьте **DNS на WAN / DHCP**; клиенты должны ходить в DNS **роутера**, если нужно заполнение nftset на нём.
-3. **Только IPv4** — в множество попадают только **A** (`4#…`); чистый IPv6 не попадает в `pbr_ru_tld4`.
+## Обновление работающего роутера
 
-По желанию: **`list server '/.ru/<IP-резолвера>'`** в dnsmasq — отдельные апстримы только для `.ru` (доступные **без** VPN при split-DNS).
-
-## Пакеты
-
-- Замена **`dnsmasq`** на **`dnsmasq-full`** на время `opkg` может кратко ронять DNS; сначала пробуем просто **`opkg install dnsmasq-full`**, при неудаче — remove+install с **откатом на `dnsmasq`**, если full не встал.
-- Если **`dnsmasq-full`** нет, `openwrt/configure-dnsmasq-ru-nftset.sh` пропускается (в лог — заметка); обход по **ipdeny** остаётся.
-
-## Аварийная зачистка
-
-`openwrt-emergency-internet.sh` удаляет **`/etc/nftables.d/15-pbr-ru-tld4.nft`**, секцию **`pbr_ru_tld`** (и устаревший list `nftset`) из dhcp и чистит **`/etc/pbr.d`**.
+Раньше `amnezia_ru_tld4` было interval-множеством. nft не умеет переопределять загруженное множество, поэтому `fw4 reload` падает с «File exists», пока старое не удалено. `amnezia-failover-ctl set-routing-mode` запускает `routing_swap_tld_set` (`openwrt/lib/amnezia-routing.sh`): он один раз заменяет множество вместе с полным набором правил одной транзакцией.
 
 ## См. также
 
-- [amnezia_sites_ru_geoip.ru.md](amnezia_sites_ru_geoip.ru.md) — источник `ru.zone`.
+- [amnezia_sites_ru_geoip.md](amnezia_sites_ru_geoip.md) — источник ipdeny `ru.zone`.
+- [proposals/ru-tld-su-rf.md](proposals/ru-tld-su-rf.md) — реализованное предложение и находки на живом роутере.

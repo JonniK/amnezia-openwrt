@@ -624,6 +624,6 @@ GPLv2. See LICENSE.
 - [docs/plan-b-inverted-pbr.md](docs/plan-b-inverted-pbr.md) — original design
   notes for the "direct default + zapret + selective must-tunnel" architecture,
   now implemented as the `direct-default` routing mode.
-- [docs/ru-tld-bypass.md](docs/ru-tld-bypass.md) — how the `.ru` TLD
+- [docs/ru-tld-bypass.md](docs/ru-tld-bypass.md) — how the `.ru`/`.su`/`.рф` TLD
   bypass works via dnsmasq nftset.
 - [README.ru.md](README.ru.md) — русская версия.
