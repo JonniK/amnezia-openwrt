@@ -7,6 +7,8 @@ Implemented as proposed, with the shared list `dns_ru_tlds` and a plain timeout 
 
 - `flags interval; auto-merge` combined with `timeout` loads, but adjacent IPs merge into one range with a single shared expiry, so the set uses `type ipv4_addr; flags timeout; timeout 12h;` instead.
 - Re-adding an existing element does not refresh its timer: it expires after 12h and returns on the next upstream DNS answer.
+- nft cannot redefine a loaded set, so `fw4 check`/`fw4 reload` fail with "File exists" on a running router that still has the interval
+  version. `routing_swap_tld_set` (run by `set-routing-mode`) replaces it once, in one transaction with the full ruleset.
 
 ## Current router behaviour (origin/main 947a6a2)
 

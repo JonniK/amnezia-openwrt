@@ -131,6 +131,16 @@ _amz_find_fragment() {
   return 1
 }
 
+# amnezia_ru_tld4 used to be an interval set. nft cannot redefine a loaded set, so
+# with the new definition every `fw4 reload` fails ("File exists") until the old one
+# is dropped. Swap it together with the full ruleset in one transaction (no gap).
+routing_swap_tld_set() {
+  nft list set inet fw4 amnezia_ru_tld4 2>/dev/null | grep -q 'flags interval' || return 0
+  { printf 'table inet fw4\nflush table inet fw4\ndelete set inet fw4 amnezia_ru_tld4\n'
+    fw4 print 2>/dev/null
+  } | nft -f - || { amz_log "amnezia_ru_tld4 swap failed; firewall unchanged"; return 1; }
+}
+
 # routing_emit_classifier <tunnel-default|direct-default> <lan_ifname>
 # Prints the classifier .nft for the given mode with @@LAN_IFNAME@@ substituted.
 routing_emit_classifier() {

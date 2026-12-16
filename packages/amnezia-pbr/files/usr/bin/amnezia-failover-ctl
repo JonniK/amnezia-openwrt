@@ -153,7 +153,7 @@ case "$1" in
     ${AMNEZIA_FORCE_LOAD:-amnezia-force-load} --flush
     # M2: Both conntrack flushes are unconditional after fw4 reload —
     # POOL and STICKY are flushed regardless of reload exit status.
-    ( sleep 1 && fw4 reload 2>/dev/null; \
+    ( sleep 1; routing_swap_tld_set; fw4 reload 2>/dev/null; \
       conntrack -D -m "$POOL_MARK/$MARK_MASK" 2>/dev/null; \
       conntrack -D -m "$STICKY_MARK/$MARK_MASK" 2>/dev/null ) &
     ;;
