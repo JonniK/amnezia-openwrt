@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 load '../lib/harness.bash'
 F="$HARNESS_DIR/../openwrt/nftables.d/30-amnezia-classify.nft"
-@test "declares all three sets as interval ipv4 sets" {
+@test "declares all three sets; CIDR-backed ones are interval sets" {
   grep -q "set amnezia_ru4" "$F"
   grep -q "set amnezia_ru_tld4" "$F"
   grep -q "set amnezia_sticky4" "$F"
@@ -17,8 +17,6 @@ F="$HARNESS_DIR/../openwrt/nftables.d/30-amnezia-classify.nft"
 }
 @test "amnezia_ru_tld4 expires (timeout 12h) and is not an interval set, in both templates" {
   for f in "$F" "${F%.nft}-direct.nft"; do
-    l=$(grep "^set amnezia_ru_tld4" "$f")
-    echo "$l" | grep -q "timeout 12h"
-    ! echo "$l" | grep -q "interval"
+    grep -q "^set amnezia_ru_tld4 *{ type ipv4_addr; flags timeout; timeout 12h; }$" "$f"
   done
 }
